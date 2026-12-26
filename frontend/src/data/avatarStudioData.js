@@ -1,0 +1,127 @@
+/* =========================================================
+   AVATAR STUDIO DATA: AVATARS, THEMES & SUGGESTIONS
+========================================================= */
+
+export const avatarOptions = [
+  { id: "monogram", label: "Initials Monogram", emoji: "👤" },
+  { id: "pizza-maestro", label: "Pizza Maestro", emoji: "🍕" },
+  { id: "burger-kingpin", label: "Burger Kingpin", emoji: "🍔" },
+  { id: "ramen-master", label: "Ramen Master", emoji: "🍜" },
+  { id: "taco-titan", label: "Taco Titan", emoji: "🌮" },
+  { id: "donut-duchess", label: "Donut Duchess", emoji: "🍩" },
+  { id: "coffee-alchemist", label: "Coffee Alchemist", emoji: "☕" },
+  { id: "sushi-sensei", label: "Sushi Sensei", emoji: "🍣" },
+  { id: "green-gourmet", label: "Green Gourmet", emoji: "🥑" },
+  { id: "gold-elite", label: "Gold VIP Elite", emoji: "👑" },
+  { id: "fry-fiend", label: "Crispy Fry Fiend", emoji: "🍟" },
+  { id: "fried-chicken", label: "Crispy Drumstick", emoji: "🍗" },
+  { id: "hotdog-hero", label: "Hotdog Hero", emoji: "🌭" },
+  { id: "ice-cream", label: "Gelato Dreamer", emoji: "🍦" },
+  { id: "cupcake-cutie", label: "Sweet Cupcake", emoji: "🧁" },
+  { id: "dim-sum", label: "Dim Sum Master", emoji: "🥟" },
+  { id: "croissant", label: "Butter Croissant", emoji: "🥐" },
+  { id: "cheese-wedge", label: "Cheesy Legend", emoji: "🧀" },
+  { id: "salad-bowl", label: "Fresh Salad Bowl", emoji: "🥗" },
+  { id: "boba-tea", label: "Boba Tea Craver", emoji: "🧋" },
+  { id: "pancake-stack", label: "Fluffy Pancakes", emoji: "🥞" },
+  { id: "pastry-cake", label: "Pastry Connoisseur", emoji: "🍰" },
+  { id: "tropical-drink", label: "Tropical Cooler", emoji: "🍹" },
+  { id: "cookie-crunch", label: "Cookie Cruncher", emoji: "🍪" },
+  { id: "pretzel-twist", label: "Warm Pretzel", emoji: "🥨" },
+];
+
+export const themeOptions = [
+  {
+    id: "sunset",
+    label: "Sunset Ember",
+    desc: "Radiant solar tangerine, golden amber honey & warm coral sunset",
+    bgClass: "from-orange-500 via-amber-500 to-rose-500",
+    previewDot: "bg-linear-to-r from-orange-500 to-rose-500",
+  },
+  {
+    id: "midnight",
+    label: "Cyber Midnight",
+    desc: "Deep twilight indigo, royal violet & starlight contrast",
+    bgClass: "from-indigo-600 via-slate-900 to-purple-700",
+    previewDot: "bg-linear-to-r from-indigo-500 to-purple-600",
+  },
+  {
+    id: "matcha",
+    label: "Matcha Oasis",
+    desc: "Botanical emerald, fresh jade mint & calming tea garden",
+    bgClass: "from-emerald-500 via-teal-600 to-green-700",
+    previewDot: "bg-linear-to-r from-emerald-400 to-teal-500",
+  },
+  {
+    id: "berry",
+    label: "Ruby Berry",
+    desc: "Sophisticated raspberry velvet, crushed rose & rich crimson",
+    bgClass: "from-rose-500 via-pink-600 to-purple-700",
+    previewDot: "bg-linear-to-r from-rose-400 to-pink-500",
+  },
+  {
+    id: "gold",
+    label: "Obsidian Gold",
+    desc: "Ultra-luxe dark onyx, warm champagne bronze & metallic brass",
+    bgClass: "from-stone-900 via-neutral-800 to-amber-600",
+    previewDot: "bg-linear-to-r from-stone-800 to-amber-500",
+  },
+  {
+    id: "ocean",
+    label: "Ocean Lagoon",
+    desc: "Tropical turquoise breeze, deep marine sapphire & ocean wave",
+    bgClass: "from-cyan-500 via-blue-600 to-indigo-700",
+    previewDot: "bg-linear-to-r from-cyan-400 to-blue-600",
+  },
+  {
+    id: "sakura",
+    label: "Sakura Blossom",
+    desc: "Soft cherry blossom pink, vibrant neon magenta & petal glow",
+    bgClass: "from-pink-400 via-rose-500 to-purple-600",
+    previewDot: "bg-linear-to-r from-pink-400 to-rose-500",
+  },
+  {
+    id: "mango",
+    label: "Mango Sunrise",
+    desc: "Juicy golden mango, warm honey nectar & sunny citrus glow",
+    bgClass: "from-yellow-400 via-amber-500 to-orange-600",
+    previewDot: "bg-linear-to-r from-yellow-400 to-orange-500",
+  },
+  {
+    id: "neon",
+    label: "Electric Cyber",
+    desc: "High-voltage neon lime, vibrant electric jade & dark forest teal",
+    bgClass: "from-lime-400 via-emerald-500 to-teal-800",
+    previewDot: "bg-linear-to-r from-lime-400 to-emerald-600",
+  },
+  {
+    id: "amethyst",
+    label: "Royal Amethyst",
+    desc: "Regal imperial violet, electric magenta orchid & deep twilight",
+    bgClass: "from-purple-600 via-fuchsia-700 to-indigo-950",
+    previewDot: "bg-linear-to-r from-purple-500 to-fuchsia-600",
+  },
+  {
+    id: "glacier",
+    label: "Glacier Frost",
+    desc: "Crisp arctic mint, icy alpine azure & cool glacier mist",
+    bgClass: "from-teal-400 via-cyan-500 to-sky-700",
+    previewDot: "bg-linear-to-r from-teal-400 to-cyan-500",
+  },
+  {
+    id: "espresso",
+    label: "Espresso Velvet",
+    desc: "Rich roasted mocha bean, dark cocoa cream & warm bronze",
+    bgClass: "from-amber-900 via-stone-900 to-yellow-900",
+    previewDot: "bg-linear-to-r from-amber-800 to-yellow-800",
+  },
+];
+
+export const titleSuggestions = [
+  "🍕 Certified Truffle Addict",
+  "🌙 Late-Night Pizza Hunter",
+  "🌶️ Supreme Spice Overlord",
+  "🍔 Gourmet Burger Critic",
+  "✨ Sweet Tooth Royalty",
+  "🥗 Mindful Flavor Seeker",
+];
