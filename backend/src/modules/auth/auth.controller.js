@@ -24,6 +24,7 @@ export const sanitizeUser = (user) => {
     email: user.email,
     phone: user.phone,
     role: user.role,
+    authProvider: user.authProvider || "local",
     adminRole: user.adminRole || null,
     restaurantName: user.restaurantName || "",
     isActive: user.isActive !== false,
@@ -151,6 +152,14 @@ export const login = async (req, res, next) => {
       return res.status(401).json({
         status: "fail",
         message: "Invalid credentials. User not found.",
+      });
+    }
+
+    // If account was created with Google and has no local password set
+    if (!user.password && user.authProvider === "google") {
+      return res.status(401).json({
+        status: "fail",
+        message: "This account uses Google Sign-In. Please click Continue with Google.",
       });
     }
 
@@ -285,6 +294,199 @@ export const getMe = async (req, res, next) => {
     return res.status(200).json({
       status: "success",
       user: sanitizeUser(req.user),
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+/* =========================================================
+   @desc    Get public auth configuration (Google OAuth Client ID)
+   @route   GET /api/auth/config
+   @access  Public
+========================================================= */
+export const getAuthConfig = (req, res) => {
+  const googleClientId = (process.env.GOOGLE_CLIENT_ID || "").trim();
+  return res.status(200).json({
+    status: "success",
+    googleEnabled: Boolean(googleClientId),
+    googleClientId,
+  });
+};
+
+// Helper: Verify a Google ID token or OAuth access token against Google's official endpoints
+const verifyGoogleCredentials = async ({ idToken, accessToken, clientId }) => {
+  const validIssuers = new Set([
+    "https://accounts.google.com",
+    "accounts.google.com",
+  ]);
+
+  if (idToken) {
+    const response = await fetch(
+      `https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(idToken)}`
+    );
+    if (!response.ok) {
+      throw new Error("Invalid or expired Google ID token.");
+    }
+    const payload = await response.json();
+
+    if (payload.aud !== clientId) {
+      throw new Error("Google token audience mismatch.");
+    }
+    if (!validIssuers.has(payload.iss)) {
+      throw new Error("Invalid Google token issuer.");
+    }
+    if (String(payload.email_verified) !== "true") {
+      throw new Error("Your Google account email is not verified.");
+    }
+    if (payload.exp && Number(payload.exp) * 1000 < Date.now()) {
+      throw new Error("Google token has expired.");
+    }
+
+    return {
+      sub: payload.sub,
+      email: payload.email,
+      given_name: payload.given_name,
+      family_name: payload.family_name,
+      name: payload.name,
+      picture: payload.picture,
+    };
+  }
+
+  // Verify access token audience & expiry first
+  const tokenInfoRes = await fetch(
+    `https://oauth2.googleapis.com/tokeninfo?access_token=${encodeURIComponent(accessToken)}`
+  );
+  if (!tokenInfoRes.ok) {
+    throw new Error("Invalid or expired Google access token.");
+  }
+  const tokenInfo = await tokenInfoRes.json();
+  const tokenAudience = tokenInfo.aud || tokenInfo.azp;
+
+  if (tokenAudience !== clientId) {
+    throw new Error("Google token audience mismatch.");
+  }
+  if (!tokenInfo.expires_in || Number(tokenInfo.expires_in) <= 0) {
+    throw new Error("Google access token has expired.");
+  }
+
+  // Fetch verified profile from Google UserInfo endpoint
+  const userInfoRes = await fetch(
+    "https://www.googleapis.com/oauth2/v3/userinfo",
+    {
+      headers: { Authorization: `Bearer ${accessToken}` },
+    }
+  );
+  if (!userInfoRes.ok) {
+    throw new Error("Unable to fetch Google account profile.");
+  }
+  const profile = await userInfoRes.json();
+
+  if (!profile.email || profile.email_verified !== true) {
+    throw new Error("Your Google account email is not verified.");
+  }
+
+  return profile;
+};
+
+/* =========================================================
+   @desc    Sign in or register customer with Google OAuth
+   @route   POST /api/auth/google
+   @access  Public
+========================================================= */
+export const googleAuth = async (req, res, next) => {
+  try {
+    const clientId = (process.env.GOOGLE_CLIENT_ID || "").trim();
+    if (!clientId) {
+      return res.status(503).json({
+        status: "fail",
+        message:
+          "Google Sign-In is not configured on the server yet. Please set GOOGLE_CLIENT_ID in backend/.env.",
+      });
+    }
+
+    const { idToken, accessToken } = req.body;
+
+    let profile;
+    try {
+      profile = await verifyGoogleCredentials({
+        idToken: idToken?.trim(),
+        accessToken: accessToken?.trim(),
+        clientId,
+      });
+    } catch (verifyErr) {
+      return res.status(401).json({
+        status: "fail",
+        message: verifyErr.message || "Google authentication failed.",
+      });
+    }
+
+    const normalizedEmail = String(profile.email).trim().toLowerCase();
+    const googleId = String(profile.sub || "").trim();
+
+    if (!googleId || !normalizedEmail) {
+      return res.status(401).json({
+        status: "fail",
+        message: "Incomplete Google profile received.",
+      });
+    }
+
+    // Find existing customer account by googleId or email (never elevates to admin)
+    let user = await User.findOne({
+      role: "user",
+      $or: [{ googleId }, { email: normalizedEmail }],
+    });
+
+    if (user && user.isActive === false) {
+      return res.status(403).json({
+        status: "fail",
+        message: "Your account has been deactivated. Please contact support.",
+      });
+    }
+
+    let isNewUser = false;
+
+    if (!user) {
+      isNewUser = true;
+      const fallbackParts = String(profile.name || "").trim().split(/\s+/);
+      const firstName =
+        (profile.given_name || fallbackParts[0] || "Foodie").trim().slice(0, 50);
+      const lastName =
+        (profile.family_name || fallbackParts.slice(1).join(" ") || "")
+          .trim()
+          .slice(0, 50);
+
+      user = new User({
+        firstName,
+        lastName,
+        email: normalizedEmail,
+        phone: "",
+        role: "user",
+        authProvider: "google",
+        googleId,
+        profileImage: profile.picture || "",
+      });
+    } else {
+      if (!user.googleId) {
+        user.googleId = googleId;
+      }
+      if (!user.profileImage && profile.picture) {
+        user.profileImage = profile.picture;
+      }
+    }
+
+    applyLoginTracking(user, req, "google", normalizedEmail);
+    await user.save();
+
+    const token = generateToken(user._id);
+
+    return res.status(isNewUser ? 201 : 200).json({
+      status: "success",
+      message: isNewUser
+        ? "Account created and logged in with Google"
+        : "Logged in with Google successfully",
+      token,
+      user: sanitizeUser(user),
     });
   } catch (error) {
     next(error);

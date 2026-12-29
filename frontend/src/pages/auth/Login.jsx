@@ -38,7 +38,12 @@ export default function Login({ onBack, onRegister, onSuccess }) {
         <div className="relative z-10 w-full max-w-lg px-5 pb-3 pt-14 sm:px-7 sm:pt-12 lg:px-9 lg:pt-10 xl:max-w-xl">
           <LoginHeader />
           <LoginForm {...loginState} />
-          <LoginFooter onRegister={onRegister} />
+          <LoginFooter
+            onRegister={onRegister}
+            onGoogleLogin={loginState.handleGoogleLogin}
+            googleLoading={loginState.googleLoading}
+            disabled={loginState.loading}
+          />
         </div>
       </motion.section>
     </div>

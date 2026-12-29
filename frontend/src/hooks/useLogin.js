@@ -54,6 +54,56 @@ const getInitialLoginState = () => {
   };
 };
 
+const GOOGLE_GSI_SRC = "https://accounts.google.com/gsi/client";
+
+const loadGoogleScript = () => {
+  return new Promise((resolve, reject) => {
+    if (window.google?.accounts?.oauth2) {
+      resolve(window.google);
+      return;
+    }
+
+    let settled = false;
+    const finishOk = () => {
+      if (settled) return;
+      settled = true;
+      resolve(window.google);
+    };
+    const finishErr = (msg) => {
+      if (settled) return;
+      settled = true;
+      reject(new Error(msg));
+    };
+
+    let script = document.querySelector(`script[src="${GOOGLE_GSI_SRC}"]`);
+    if (!script) {
+      script = document.createElement("script");
+      script.src = GOOGLE_GSI_SRC;
+      script.async = true;
+      script.defer = true;
+      document.head.appendChild(script);
+    }
+
+    const timeout = setTimeout(() => {
+      finishErr("Google Sign-In failed to load. Please check your internet connection.");
+    }, 8000);
+
+    const poll = setInterval(() => {
+      if (window.google?.accounts?.oauth2) {
+        clearInterval(poll);
+        clearTimeout(timeout);
+        finishOk();
+      }
+    }, 100);
+
+    script.addEventListener("error", () => {
+      clearInterval(poll);
+      clearTimeout(timeout);
+      finishErr("Unable to load Google Sign-In script. Please try again.");
+    });
+  });
+};
+
 export function useLogin({ onBack, onSuccess }) {
   const [initialSaved] = useState(getInitialLoginState);
 
@@ -71,6 +121,7 @@ export function useLogin({ onBack, onSuccess }) {
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(false);
+  const [googleLoading, setGoogleLoading] = useState(false);
 
   /* =========================================================
      HANDLE IDENTIFIER CHANGE
@@ -275,6 +326,96 @@ export function useLogin({ onBack, onSuccess }) {
   };
 
   /* =========================================================
+     GOOGLE OAUTH LOGIN
+  ========================================================= */
+
+  const resolveGoogleClientId = async () => {
+    const envClientId = (import.meta.env.VITE_GOOGLE_CLIENT_ID || "").trim();
+    if (envClientId) {
+      return envClientId;
+    }
+    const config = await apiRequest("/auth/config");
+    return (config?.googleClientId || "").trim();
+  };
+
+  const handleGoogleLogin = async () => {
+    if (loading || googleLoading) return;
+
+    setError("");
+    setMessage("");
+    setGoogleLoading(true);
+
+    try {
+      const clientId = await resolveGoogleClientId();
+      if (!clientId) {
+        setError(
+          "Google Sign-In is not configured yet. Please add GOOGLE_CLIENT_ID in backend/.env."
+        );
+        setGoogleLoading(false);
+        return;
+      }
+
+      const google = await loadGoogleScript();
+
+      const tokenClient = google.accounts.oauth2.initTokenClient({
+        client_id: clientId,
+        scope: "openid email profile",
+        prompt: "select_account",
+        callback: async (tokenResponse) => {
+          if (tokenResponse?.error) {
+            setGoogleLoading(false);
+            if (tokenResponse.error !== "access_denied") {
+              setError(
+                tokenResponse.error_description ||
+                  "Google sign-in failed. Please try again."
+              );
+            }
+            return;
+          }
+
+          if (!tokenResponse?.access_token) {
+            setGoogleLoading(false);
+            setError("No Google access token received. Please try again.");
+            return;
+          }
+
+          try {
+            const data = await apiRequest("/auth/google", {
+              method: "POST",
+              body: JSON.stringify({
+                accessToken: tokenResponse.access_token,
+              }),
+            });
+            completeLogin(data.user, data.token);
+          } catch (err) {
+            setError(err.message || "Google sign-in failed. Please try again.");
+          } finally {
+            setGoogleLoading(false);
+          }
+        },
+        error_callback: (err) => {
+          setGoogleLoading(false);
+          if (err?.type === "popup_closed") {
+            return;
+          }
+          if (err?.type === "popup_failed_to_open") {
+            setError(
+              "Popup was blocked by your browser. Please allow popups and try again."
+            );
+            return;
+          }
+          setError("Unable to open Google sign-in. Please try again.");
+        },
+      });
+
+      tokenClient.requestAccessToken();
+    } catch (err) {
+      setError(err.message || "Unable to start Google sign-in.");
+      setGoogleLoading(false);
+    }
+  };
+
+  /* =========================================================
      CHANGE PHONE NUMBER
   ========================================================= */
 
@@ -300,8 +441,10 @@ export function useLogin({ onBack, onSuccess }) {
     error,
     message,
     loading,
+    googleLoading,
     handleIdentifierChange,
     handleSubmit,
+    handleGoogleLogin,
     handleChangeNumber,
   };
 }

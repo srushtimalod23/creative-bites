@@ -1,9 +1,14 @@
 import { FcGoogle } from "react-icons/fc";
-import { MapPin } from "lucide-react";
+import { Loader2, MapPin } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 
-export default function LoginFooter({ onRegister }) {
+export default function LoginFooter({
+  onRegister,
+  onGoogleLogin,
+  googleLoading = false,
+  disabled = false,
+}) {
   return (
     <>
       {/* Divider */}
@@ -19,10 +24,21 @@ export default function LoginFooter({ onRegister }) {
       <Button
         type="button"
         variant="outline"
-        className="flex h-10 w-full cursor-pointer items-center justify-center gap-2.5 rounded-xl border border-stone-200 bg-white text-xs font-bold text-slate-700 shadow-none transition-all duration-300 hover:-translate-y-0.5 hover:border-stone-300 hover:bg-stone-50 hover:shadow-sm"
+        onClick={onGoogleLogin}
+        disabled={googleLoading || disabled}
+        className="flex h-10 w-full cursor-pointer items-center justify-center gap-2.5 rounded-xl border border-stone-200 bg-white text-xs font-bold text-slate-700 shadow-none transition-all duration-300 hover:-translate-y-0.5 hover:border-stone-300 hover:bg-stone-50 hover:shadow-sm disabled:cursor-not-allowed disabled:opacity-70 disabled:hover:translate-y-0"
       >
-        <FcGoogle size={17} className="size-4.25" />
-        <span>Continue with Google</span>
+        {googleLoading ? (
+          <>
+            <Loader2 size={16} className="size-4 animate-spin text-orange-500" />
+            <span>Connecting to Google...</span>
+          </>
+        ) : (
+          <>
+            <FcGoogle size={17} className="size-4.25" />
+            <span>Continue with Google</span>
+          </>
+        )}
       </Button>
 
       {/* Register */}

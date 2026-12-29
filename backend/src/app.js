@@ -1,6 +1,6 @@
 import express from "express";
 import cors from "cors";
-import { getDBStatus } from "./config/db.js";
+import connectDB, { getDBStatus } from "./config/db.js";
 import {
   UPLOADS_ROOT,
   ensureUploadDirectories,
@@ -18,8 +18,9 @@ import uploadRoutes from "./modules/uploads/uploads.routes.js";
 
 // Initialize Express application
 const app = express();
+app.set("trust proxy", 1);
 
-// Ensure backend/src/uploads directories exist
+// Ensure backend/src/uploads directories exist locally
 ensureUploadDirectories();
 
 const CLIENT_URL = process.env.CLIENT_URL || "http://localhost:5173";
@@ -84,6 +85,24 @@ app.get("/api/health", (req, res) => {
 // Static image serving from backend/src/uploads
 app.use("/uploads", express.static(UPLOADS_ROOT));
 app.use("/api/uploads", express.static(UPLOADS_ROOT));
+
+// Ensure MongoDB is connected in serverless invocations before hitting DB routes
+app.use("/api", async (req, res, next) => {
+  if (req.path === "/health" || req.path === "/auth/config") {
+    return next();
+  }
+  if (getDBStatus() !== "connected") {
+    await connectDB();
+  }
+  if (getDBStatus() !== "connected") {
+    return res.status(503).json({
+      status: "error",
+      message:
+        "Database is unavailable. Please ensure MONGO_URI is configured on the server.",
+    });
+  }
+  next();
+});
 
 // Domain API routes
 app.use("/api/auth", authRoutes);

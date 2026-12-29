@@ -4,6 +4,8 @@ import {
   login,
   sendOtp,
   verifyOtp,
+  googleAuth,
+  getAuthConfig,
   getMe,
   logout,
 } from "./auth.controller.js";
@@ -12,6 +14,7 @@ import {
   validateLogin,
   validateSendOtp,
   validateVerifyOtp,
+  validateGoogleAuth,
 } from "./auth.validation.js";
 import { protect } from "./auth.middleware.js";
 
@@ -22,8 +25,10 @@ const router = express.Router();
 ========================================================= */
 
 // Public routes
+router.get("/config", getAuthConfig);
 router.post("/register", validateRegister, register);
 router.post("/login", validateLogin, login);
+router.post("/google", validateGoogleAuth, googleAuth);
 router.post("/send-otp", validateSendOtp, sendOtp);
 router.post("/verify-otp", validateVerifyOtp, verifyOtp);
 router.post("/logout", logout);

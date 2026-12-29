@@ -113,3 +113,19 @@ export const validateVerifyOtp = (req, res, next) => {
 
   next();
 };
+
+export const validateGoogleAuth = (req, res, next) => {
+  const { idToken, accessToken } = req.body || {};
+
+  if (
+    (!idToken || typeof idToken !== "string" || !idToken.trim()) &&
+    (!accessToken || typeof accessToken !== "string" || !accessToken.trim())
+  ) {
+    return res.status(400).json({
+      status: "fail",
+      message: "Google credential or access token is required",
+    });
+  }
+
+  next();
+};

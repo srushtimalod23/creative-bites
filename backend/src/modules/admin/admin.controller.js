@@ -420,6 +420,23 @@ export const streamAdminEvents = (req, res) => {
   res.setHeader("Connection", "keep-alive");
   res.flushHeaders?.();
 
+  if (
+    process.env.VERCEL ||
+    process.env.AWS_LAMBDA_FUNCTION_NAME ||
+    process.env.SERVERLESS
+  ) {
+    res.write("retry: 30000\n");
+    res.write(
+      `data: ${JSON.stringify({
+        type: "CONNECTED",
+        mode: "polling",
+        timestamp: new Date().toISOString(),
+      })}\n\n`
+    );
+    res.end();
+    return;
+  }
+
   res.write(
     `data: ${JSON.stringify({
       type: "CONNECTED",

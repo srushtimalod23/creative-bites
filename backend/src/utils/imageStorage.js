@@ -9,6 +9,13 @@ const __dirname = path.dirname(__filename);
 export const UPLOADS_ROOT = path.resolve(__dirname, "..", "uploads");
 export const UPLOAD_FOLDERS = ["menu", "profiles", "restaurant", "general"];
 
+export const isServerlessRuntime = () =>
+  Boolean(
+    process.env.VERCEL ||
+      process.env.AWS_LAMBDA_FUNCTION_NAME ||
+      process.env.SERVERLESS
+  );
+
 const MAX_IMAGE_BYTES = 10 * 1024 * 1024; // 10 MB
 
 const MIME_TO_EXT = {
@@ -49,6 +56,8 @@ const sanitizePrefix = (prefix) => {
  * Ensure `backend/src/uploads` and its category subfolders exist on disk.
  */
 export const ensureUploadDirectories = () => {
+  if (isServerlessRuntime()) return;
+
   if (!fs.existsSync(UPLOADS_ROOT)) {
     fs.mkdirSync(UPLOADS_ROOT, { recursive: true });
   }
@@ -154,6 +163,12 @@ export const saveImageInput = async (
     throw createHttpError("Image exceeds maximum allowed size of 10MB.", 400);
   }
 
+  // Serverless platforms (like Vercel) have read-only/ephemeral filesystems;
+  // store validated base64 Data URLs directly in MongoDB.
+  if (isServerlessRuntime()) {
+    return trimmed;
+  }
+
   ensureUploadDirectories();
 
   const safeFolder = sanitizeFolder(folder);
@@ -175,6 +190,8 @@ export const deleteStoredImageIfUnused = async (
   imageUrl,
   isStillReferencedFn = null
 ) => {
+  if (isServerlessRuntime()) return false;
+
   const relPath = extractRelativeUploadPath(imageUrl);
   if (!relPath) return false;
 

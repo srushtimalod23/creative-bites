@@ -21,7 +21,7 @@ const cartItemSchema = new mongoose.Schema(
 
 const recentLoginSchema = new mongoose.Schema(
   {
-    method: { type: String, enum: ["email", "phone"], required: true },
+    method: { type: String, enum: ["email", "phone", "google"], required: true },
     identifier: { type: String, trim: true, default: "" },
     status: { type: String, enum: ["success", "failed"], default: "success" },
     failureReason: { type: String, trim: true, default: "" },
@@ -97,9 +97,9 @@ const userSchema = new mongoose.Schema(
     },
     lastName: {
       type: String,
-      required: [true, "Last name is required"],
       trim: true,
       maxlength: [50, "Last name cannot exceed 50 characters"],
+      default: "",
     },
     email: {
       type: String,
@@ -113,14 +113,31 @@ const userSchema = new mongoose.Schema(
     },
     phone: {
       type: String,
-      required: [true, "Phone number is required"],
       trim: true,
+      default: "",
+      required: function () {
+        return this.authProvider !== "google";
+      },
     },
     password: {
       type: String,
-      required: [true, "Password is required"],
       minlength: [6, "Password must be at least 6 characters long"],
       select: false, // Exclude password from query results by default
+      required: function () {
+        return this.authProvider !== "google";
+      },
+    },
+    authProvider: {
+      type: String,
+      enum: ["local", "google"],
+      default: "local",
+    },
+    googleId: {
+      type: String,
+      trim: true,
+      default: undefined,
+      sparse: true,
+      unique: true,
     },
     role: {
       type: String,
@@ -218,7 +235,7 @@ const userSchema = new mongoose.Schema(
     },
     lastLoginMethod: {
       type: String,
-      enum: ["email", "phone", null],
+      enum: ["email", "phone", "google", null],
       default: null,
     },
     lastLoginIp: {
@@ -238,11 +255,17 @@ const userSchema = new mongoose.Schema(
 );
 
 userSchema.index({ email: 1, role: 1 }, { unique: true });
-userSchema.index({ phone: 1, role: 1 }, { unique: true });
+userSchema.index(
+  { phone: 1, role: 1 },
+  {
+    unique: true,
+    partialFilterExpression: { phone: { $type: "string", $gt: "" } },
+  }
+);
 
 // Hash password before saving if it has been modified (Mongoose 8/9 async hook)
 userSchema.pre("save", async function () {
-  if (!this.isModified("password")) {
+  if (!this.isModified("password") || !this.password) {
     return;
   }
 
@@ -252,6 +275,9 @@ userSchema.pre("save", async function () {
 
 // Compare candidate password with hashed password
 userSchema.methods.matchPassword = async function (enteredPassword) {
+  if (!this.password) {
+    return false;
+  }
   return await bcrypt.compare(enteredPassword, this.password);
 };
 

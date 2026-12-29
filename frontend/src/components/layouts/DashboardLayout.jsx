@@ -164,7 +164,13 @@ export default function DashboardLayout() {
     eventSource.onmessage = (event) => {
       try {
         const parsed = JSON.parse(event.data);
-        if (!parsed || parsed.type === "CONNECTED") return;
+        if (!parsed) return;
+        if (parsed.type === "CONNECTED") {
+          if (parsed.mode === "polling") {
+            eventSource.close();
+          }
+          return;
+        }
 
         const { order, notification } = parsed.payload || {};
 
